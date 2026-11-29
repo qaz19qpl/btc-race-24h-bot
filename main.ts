@@ -60,12 +60,6 @@ function bpsMove(from: number, to: number): number {
   return ((to - from) / from) * 10000;
 }
 
-function heldQty(): bigint {
-  let total = 0n;
-  for (const q of tranches) total += q;
-  return total;
-}
-
 await runBars({
   onHello(state) {
     const symbol = state.symbols.get(SYMBOL);
@@ -118,7 +112,10 @@ await runBars({
     }
 
     const wantLong = regimeLong && !stoppedOut;
-    const positionValue = state.value(SYMBOL, heldQty());
+    // Size from the harness account's own position, not the tranche list,
+    // so a fill the bot ever missed cannot drift its sizing.
+    const accountQty = state.positions.get(SYMBOL)?.qty ?? 0n;
+    const positionValue = state.value(SYMBOL, accountQty);
     const trancheRaw = BigInt(TRANCHE_USDC) * 10n ** BigInt(state.hello.capital.quote_scale);
     const maxPositionRaw = BigInt(MAX_POSITION_USDC) * 10n ** BigInt(state.hello.capital.quote_scale);
 
